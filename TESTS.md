@@ -28,7 +28,7 @@ The stack starts on empty volumes; `client` speaks the sentences of `tests/clien
 - **F7** `tests/run.sh` › offline_start_healthy, offline_transcribes_german_wav — the server runs with `read_only`, a tmpfs on `/tmp`, `cap_drop: [ALL]` and `no-new-privileges`.
 - **F8** `tests/run.sh` › first_start_healthy, second_start_healthy, offline_start_healthy — services without a compose healthcheck turn healthy from the image's `HEALTHCHECK`.
 - **F11** `tests/run.sh` › stops_on_sigterm — `docker stop` ends the server with exit code 0.
-- **F11** `tests/run.sh` › stop_during_download, stopped_download_leaves_no_file — `docker stop` during the download of `ggml-large-v3.bin` ends the container within the stop timeout with status 143 and leaves no part file.
+- **F11** `tests/run.sh` › stop_while_waiting_to_repeat_the_download, stopped_download_leaves_no_file — without internet and with `WHISPER_MODEL_RETRY_DELAYS=600`, `docker stop` while the start program waits to repeat the download ends the container within the stop timeout with status 143 and leaves neither a `.bin` nor a part file. A stop during a running transfer is not tested: a runner of the CI downloaded `ggml-large-v3.bin` (3GB) completely within two minutes, before the test could stop it.
 
 ## Config validation (`tests/config-validation.sh`)
 

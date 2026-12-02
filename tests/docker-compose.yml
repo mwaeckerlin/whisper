@@ -101,16 +101,17 @@ services:
       - nodownload:/models
     networks: [offline]
 
-  # a model of 3GB, stopped while it downloads
+  # without internet and with a long delay, stopped while it waits to repeat
+  # the download
   whisper-stop:
     labels: *labels
     image: ${E2E_IMAGE:?run the stack through tests/run.sh}
     profiles: [stop]
     environment:
-      WHISPER_MODEL: ggml-large-v3.bin
+      WHISPER_MODEL_RETRY_DELAYS: "600"
     volumes:
       - stopped:/models
-    networks: [net]
+    networks: [offline]
 
   # one model of tests/measure-models.sh at a time, in a volume of its own, on
   # 4 processors

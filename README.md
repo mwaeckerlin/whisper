@@ -119,7 +119,7 @@ The suite includes:
 3. **Runner contract** (`tests/stack-ownership.sh`): the test runner removes only the stack of its checkout, with a fake docker command.
 4. **Image contract** (`tests/image-contract.sh`): programs, user, volume, port, health check and defaults of the image.
 5. **Config validation** (`tests/config-validation.sh`): every malformed value is refused, every valid one accepted.
-6. **E2E** (`tests/run.sh`, via `tests/docker-compose.yml`): download into an empty volume, English and German speech as WAV and WebM, the response formats, language detection and fixed languages, refused requests, the absent `/load` route and cross-origin header, the second start without download, a read-only start without internet and capabilities, one download for two containers, the errors of a missing, unknown or unwritable model, a stop during the download, the server process and its stop. The spoken samples come from espeak-ng in the build of `tests/client`.
+6. **E2E** (`tests/run.sh`, via `tests/docker-compose.yml`): download into an empty volume, English and German speech as WAV and WebM, the response formats, language detection and fixed languages, refused requests, the absent `/load` route and cross-origin header, the second start without download, a read-only start without internet and capabilities, one download for two containers, the errors of a missing, unknown or unwritable model, a stop while the download waits for its repetition, the server process and its stop. The spoken samples come from espeak-ng in the build of `tests/client`.
 
 `npm run measure` prints file size, peak memory, load time, transcription time per second of audio and word error rate of the candidate models on 4 processors of this machine.
 

@@ -318,18 +318,18 @@ else
     _fail "missing_model_with_download_off_stops_with_error" "status ${STATUS}: ${OUTPUT}"
 fi
 
-echo "==> Stop during a download"
+echo "==> Stop while the start program waits to repeat the download"
 _dc up -d whisper-stop || exit 1
-if _wait_log whisper-stop "download 0% of" 120; then
+if _wait_log whisper-stop "repeating the download in 600 seconds" 120; then
     ID="$(_container whisper-stop)"
     STARTED=$(date +%s)
     _dc stop -t 30 whisper-stop > /dev/null 2>&1
     SECONDS_TO_STOP=$(( $(date +%s) - STARTED ))
     EXIT_CODE="$(docker inspect --format '{{.State.ExitCode}}' "${ID}")"
     if [[ "${EXIT_CODE}" == "143" && ${SECONDS_TO_STOP} -lt 30 && "$(_logs whisper-stop)" == *"stopped by signal 15"* ]]; then
-        _pass "stop_during_download"
+        _pass "stop_while_waiting_to_repeat_the_download"
     else
-        _fail "stop_during_download" "exit code ${EXIT_CODE} after ${SECONDS_TO_STOP}s: $(_logs --tail 5 whisper-stop)"
+        _fail "stop_while_waiting_to_repeat_the_download" "exit code ${EXIT_CODE} after ${SECONDS_TO_STOP}s: $(_logs --tail 5 whisper-stop)"
     fi
     LEFT="$(_dc run --rm --no-deps --entrypoint /bin/sh whisper-stop -c 'for f in /models/*.bin /models/.*.part; do [ -e "$f" ] && echo "$f"; done; exit 0' 2>&1)"
     if [[ -z "${LEFT}" ]]; then
@@ -338,7 +338,7 @@ if _wait_log whisper-stop "download 0% of" 120; then
         _fail "stopped_download_leaves_no_file" "${LEFT}"
     fi
 else
-    _fail "stop_during_download" "the download did not start: $(_logs --tail 5 whisper-stop)"
+    _fail "stop_while_waiting_to_repeat_the_download" "the first download attempt did not fail: $(_logs --tail 5 whisper-stop)"
 fi
 
 echo "==> Stop"
