@@ -157,6 +157,15 @@ if [[ "${LOGS}" == *"downloading ${MODEL_URL} into /models/${MODEL}"* && "${LOGS
 else
     _fail "downloads_default_model_into_empty_volume" "$(_logs --tail 20 whisper)"
 fi
+# the progress counts the model file, not the body of the redirect in front of
+# it (regression: the log showed no progress of the model file)
+# a fast line skips steps, so only the last one, 100%, is certain
+SIZES="$(grep -oE 'whisper: download [0-9]+% of [0-9]+ bytes' <<< "${LOGS}" | grep -oE '[0-9]+ bytes' | sort -u)"
+if [[ "$(wc -l <<< "${SIZES}")" -eq 1 && "${SIZES%% *}" -gt 1000000 && "${LOGS}" == *"whisper: download 100% of ${SIZES}"* ]]; then
+    _pass "download_reports_progress"
+else
+    _fail "download_reports_progress" "sizes '${SIZES}': $(grep 'whisper: download [0-9]*% of' <<< "${LOGS}")"
+fi
 
 echo "==> Transcription over /v1/audio/transcriptions"
 _transcribes "transcribes_english_wav" whisper en.wav en.txt "${EN_WORDS[@]}"

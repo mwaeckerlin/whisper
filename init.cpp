@@ -200,6 +200,7 @@ bool model_present(const std::string& path) {
 }
 
 struct Download {
+    CURL* curl;
     int fd;
     int write_errno;
     int last_step;
@@ -224,7 +225,10 @@ size_t write_part(char* data, size_t size, size_t count, void* user) {
 int progress(void* user, curl_off_t total, curl_off_t now, curl_off_t, curl_off_t) {
     if (stop_signal.load() != 0) return 1;
     auto* download = static_cast<Download*>(user);
-    if (total > 0) {
+    // the body of a redirect is no part of the model
+    long status = 0;
+    curl_easy_getinfo(download->curl, CURLINFO_RESPONSE_CODE, &status);
+    if (status == 200 && total > 0) {
         int step = int(now * 10 / total);
         if (step > download->last_step) {
             download->last_step = step;
@@ -244,10 +248,10 @@ void on_signal(int number) {
 bool download_once(const std::string& url, const std::string& part) {
     int fd = open(part.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
     if (fd < 0) fail("cannot write " + part + ": " + std::strerror(errno) + writable_hint());
-    Download download{fd, 0, -1};
     char error[CURL_ERROR_SIZE] = "";
     CURL* curl = curl_easy_init();
     if (!curl) fail("libcurl could not be initialised");
+    Download download{curl, fd, 0, -1};
     curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
     curl_easy_setopt(curl, CURLOPT_PROTOCOLS_STR, "https");
     curl_easy_setopt(curl, CURLOPT_REDIR_PROTOCOLS_STR, "https");

@@ -1,3 +1,7 @@
+- 2026-12-02 **0.1.2**
+    - The README compares six models on 4 processors: file size, peak memory, load time, time per second of audio and word error rate in German and English
+    - The log of the first start shows the progress of the model download again
+
 - 2026-12-02 **0.1.1**
     - First image on Docker Hub: the test of a stop during the start no longer depends on the speed of the model download, which stopped the publication of 0.1.0
 

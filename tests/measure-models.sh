@@ -64,18 +64,18 @@ for model in "${MODELS[@]}"; do
         echo "| ${model} | not healthy: $(_dc logs --no-color --tail 3 whisper-measure 2>&1 | tr '\n' ' ') | | | | | | |"
         continue
     fi
-    size="$(_dc logs --no-color whisper-measure 2>&1 | sed -n 's/.* of \([0-9]*\) bytes$/\1/p' | tail -n 1)"
     started=$(_now)
     _dc up -d --force-recreate whisper-measure > /dev/null 2>&1
     # asked every 0.2 seconds for at most 10 minutes, the resolution of the load time
     _dc exec -T client sh -c 'i=0; until curl -sf -o /dev/null http://whisper-measure:8080/health || [ $i -ge 3000 ]; do i=$((i + 1)); sleep 0.2; done'
     load_ms=$(( ($(_now) - started) / 1000000 ))
+    size="$(_dc logs --no-color whisper-measure 2>&1 | sed -n 's/.*(\([0-9]*\) bytes), no download.*/\1/p' | tail -n 1)"
     for sample in "${SAMPLES[@]}"; do
         reference="${sample%%.*}.txt"
         started=$(_now)
         body="$(_dc exec -T client curl -sS --max-time 1800 -F "file=@/samples/${sample}" -F model=whisper-1 http://whisper-measure:8080/v1/audio/transcriptions)"
         milliseconds=$(( ($(_now) - started) / 1000000 ))
-        text="$(_dc exec -T client jq -r '.text // empty' <<< "${body}")"
+        text="$(_dc exec -T client jq -r '.text // empty' <<< "${body}" | tr '\n' ' ')"
         wer="$(_dc exec -T client awk -v ref="$(cat "tests/client/${reference}")" -v hyp="${text}" -f /samples/wer.awk)"
         per_second="$(awk -v ms="${milliseconds}" -v s="${SECONDS_OF[${sample}]}" 'BEGIN { printf "%.2f", ms / 1000 / s }')"
         peak_kb="$(_dc exec -T whisper-measure /bin/sh -c 'while read -r key value rest; do [ "$key" = VmHWM: ] && echo "$value"; done < /proc/1/status')"

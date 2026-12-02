@@ -62,9 +62,18 @@ Every value is checked at the start; a malformed one stops the container with `i
 
 The default `ggml-small-q5_1.bin` is multilingual and quantized to 5 bits. English-only models, whose file names carry `.en`, such as `tiny.en`, do not recognise German.
 
-`npm run measure` compares the candidates base, small, medium and large-v3-turbo on 4 processors of the machine it runs on: file size, peak memory, load time, transcription time per second of audio and word error rate of a spoken German and English sample.
+| Model | File | Peak memory | Load | Time per second of audio, German / English | Word error rate, German / English |
+| --- | --- | --- | --- | --- | --- |
+| `ggml-base-q5_1.bin` | 60MB | 163MB | not measured | 0.25s / 0.23s | 38.5% / 26.7% |
+| `ggml-base-q8_0.bin` | 82MB | 184MB | 0.6s | 0.19s / 0.18s | 38.5% / 26.7% |
+| `ggml-small-q5_1.bin`, the default | 190MB | 364MB | 0.6s | 0.92s / 0.87s | 0.0% / 6.7% |
+| `ggml-small-q8_0.bin` | 264MB | 435MB | 0.7s | 0.66s / 0.67s | 15.4% / 13.3% |
+| `ggml-medium-q5_0.bin` | 539MB | 853MB | 1.0s | 2.88s / 2.77s | 15.4% / 0.0% |
+| `ggml-large-v3-turbo-q5_0.bin` | 574MB | 760MB | 0.9s | 4.65s / 4.76s | 0.0% / 6.7% |
 
-Larger models, such as `ggml-medium-q5_0.bin` or `ggml-large-v3-turbo-q5_0.bin`, recognise more accurately and need more memory and time.
+`npm run measure` measured these figures on 2 December 2026 on 4 of the 16 processors of an AMD Ryzen 7 PRO 7840U, with `WHISPER_THREADS` empty. The samples are the sentences of `tests/client`, spoken by espeak-ng: German 6.1s with 13 words, English 6.4s with 15 words. The file size is the one Hugging Face lists, the peak memory is that of the server after both transcriptions, and the load time runs from the start of a container whose model is in the volume until `/health` answers. The machine queue paused the run while `ggml-base-q5_1.bin` loaded, so its load time is missing. Limitation: one synthetic sample per language shows which models mistake these sentences; it measures no general accuracy.
+
+On these samples `ggml-small-q5_1.bin` makes the fewest mistakes in German and transcribes a second of audio in less than a second on 4 processors. A ten-second recording takes about 9s with it, about 47s with `ggml-large-v3-turbo-q5_0.bin` and about 28s with `ggml-medium-q5_0.bin`, which recognise these samples no better. The base models are about 4 times faster than small, with a word error rate of 38.5% in German.
 
 ### Without internet
 
