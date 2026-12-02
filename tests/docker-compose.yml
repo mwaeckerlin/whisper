@@ -1,0 +1,159 @@
+# Test stack for mwaeckerlin/whisper, driven by tests/run.sh and
+# tests/measure-models.sh, which name the compose project and the owner label.
+#
+# The network net reaches the internet, the network offline does not. whisper
+# downloads the default model into the volume models; whisper-offline starts
+# on the same volume, read-only, without internet and without any capability;
+# the services of the profiles twins, errors, missing and stop start on volumes
+# of their own. client posts the spoken samples of tests/client.
+x-labels: &labels
+  claude.machine-run: ${PACTA_LOCK_HOLDER_MACHINE:-}
+  whisper.e2e-owner: ${E2E_OWNER:?run the stack through tests/run.sh}
+
+services:
+
+  # the image under test: this build gives it the tag of the checkout alone;
+  # every other service of the image uses that tag
+  whisper:
+    labels: *labels
+    image: ${E2E_IMAGE:?run the stack through tests/run.sh}
+    build:
+      context: ..
+    volumes:
+      - models:/models
+    networks: [net]
+
+  whisper-offline:
+    labels: *labels
+    image: ${E2E_IMAGE:?run the stack through tests/run.sh}
+    profiles: [offline]
+    environment:
+      WHISPER_MODEL_DOWNLOAD: "no"
+      WHISPER_LANGUAGE: de
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - models:/models:ro
+    networks: [offline]
+
+  # two containers on one empty volume, started together
+  whisper-twin-a:
+    labels: *labels
+    image: ${E2E_IMAGE:?run the stack through tests/run.sh}
+    profiles: [twins]
+    environment:
+      WHISPER_MODEL: ggml-tiny-q5_1.bin
+    volumes:
+      - twins:/models
+    networks: [net]
+
+  whisper-twin-b:
+    labels: *labels
+    image: ${E2E_IMAGE:?run the stack through tests/run.sh}
+    profiles: [twins]
+    environment:
+      WHISPER_MODEL: ggml-tiny-q5_1.bin
+    volumes:
+      - twins:/models
+    networks: [net]
+
+  whisper-notfound:
+    labels: *labels
+    image: ${E2E_IMAGE:?run the stack through tests/run.sh}
+    profiles: [errors]
+    environment:
+      WHISPER_MODEL: ggml-does-not-exist.bin
+    volumes:
+      - notfound:/models
+    networks: [net]
+
+  # a user that the fresh volume, owned by uid 100, does not let write
+  whisper-unwritable:
+    labels: *labels
+    image: ${E2E_IMAGE:?run the stack through tests/run.sh}
+    profiles: [errors]
+    user: "65534:65534"
+    volumes:
+      - unwritable:/models
+    networks: [net]
+
+  whisper-missing:
+    labels: *labels
+    image: ${E2E_IMAGE:?run the stack through tests/run.sh}
+    profiles: [missing]
+    environment:
+      WHISPER_MODEL_RETRY_DELAYS: "1"
+    volumes:
+      - missing:/models
+    networks: [offline]
+
+  whisper-nodownload:
+    labels: *labels
+    image: ${E2E_IMAGE:?run the stack through tests/run.sh}
+    profiles: [missing]
+    environment:
+      WHISPER_MODEL_DOWNLOAD: "no"
+    volumes:
+      - nodownload:/models
+    networks: [offline]
+
+  # a model of 3GB, stopped while it downloads
+  whisper-stop:
+    labels: *labels
+    image: ${E2E_IMAGE:?run the stack through tests/run.sh}
+    profiles: [stop]
+    environment:
+      WHISPER_MODEL: ggml-large-v3.bin
+    volumes:
+      - stopped:/models
+    networks: [net]
+
+  # one model of tests/measure-models.sh at a time, in a volume of its own, on
+  # 4 processors
+  whisper-measure:
+    labels: *labels
+    image: ${E2E_IMAGE:?run the stack through tests/run.sh}
+    profiles: [measure]
+    cpus: 4
+    environment:
+      WHISPER_MODEL: ${MEASURE_MODEL:-ggml-base-q5_1.bin}
+    volumes:
+      - measure:/models
+    networks: [net]
+
+  client:
+    labels: *labels
+    image: ${E2E_CLIENT_IMAGE:?run the stack through tests/run.sh}
+    build:
+      context: client
+    init: true
+    networks: [net, offline]
+
+networks:
+  net:
+    labels: *labels
+  offline:
+    internal: true
+    labels: *labels
+
+volumes:
+  models:
+    labels: *labels
+  twins:
+    labels: *labels
+  notfound:
+    labels: *labels
+  unwritable:
+    labels: *labels
+  missing:
+    labels: *labels
+  nodownload:
+    labels: *labels
+  stopped:
+    labels: *labels
+  measure:
+    labels: *labels

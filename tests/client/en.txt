@@ -1,0 +1,1 @@
+Hello. This is a short test of the speech recognition. The weather is nice today.

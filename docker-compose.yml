@@ -1,0 +1,14 @@
+services:
+  whisper:
+    image: mwaeckerlin/whisper
+    build: .
+    user: somebody
+    restart: unless-stopped
+    ports:
+      # the local machine alone, unless BIND_ADDRESS names another address
+      - "${BIND_ADDRESS:-127.0.0.1}:${PORT:-8657}:8080"
+    volumes:
+      - models:/models
+
+volumes:
+  models:

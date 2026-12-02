@@ -1,0 +1,27 @@
+# Builds the images of this repository for amd64 and arm64 and publishes them
+# on Docker Hub, on every push to the default branch, and in the hourly check
+# when a parent image or a download changed or the image is a week old. The
+# build itself is the reusable workflow docker-image.yml of
+# mwaeckerlin/scratch; its README explains the setup.
+
+name: docker
+
+on:
+  push:
+    branches: [master]
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+# one run per branch at a time; a push cancels the running pipeline of an earlier commit of the same branch, never a run started by hand
+concurrency:
+  group: docker-${{ github.ref_name }}${{ github.event_name == 'workflow_dispatch' && github.actor != 'github-actions[bot]' && format('-manual-{0}', github.run_id) || '' }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+jobs:
+  docker:
+    uses: mwaeckerlin/scratch/.github/workflows/docker-image.yml@master
+    permissions:
+      actions: write
+      contents: read
+    secrets: inherit

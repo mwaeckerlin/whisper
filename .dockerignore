@@ -1,0 +1,12 @@
+.git
+.github
+.gitignore
+.env*
+build
+tests
+*.md
+*.svg
+LICENSE
+docker-compose.yml
+package.json
+*~
